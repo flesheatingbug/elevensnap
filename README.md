@@ -2,7 +2,7 @@
 
 Windows 11 style **Snap Layouts** and **Snap Assist** for KDE Plasma 6, built as a KWin script. Tested on CachyOS with Plasma 6 on Wayland.
 
-![Snap Layouts strip](docs/snap-layouts-closeup.png)
+![Eleven Snap demo: drag to the top, pick a zone, then pick a window for the other half](docs/demo.gif)
 
 | Snap Layouts: drag a window to the top | Snap Assist: fill the empty zones |
 |---|---|
