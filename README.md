@@ -8,7 +8,12 @@ Windows 11 style **Snap Layouts** and **Snap Assist** for KDE Plasma 6, built as
 |---|---|
 | ![Layout strip while dragging](docs/snap-layouts.png) | ![Snap Assist showing other windows](docs/snap-assist.png) |
 
+| Edge snap: drag a window to the side |
+|---|
+| ![Edge snap preview](docs/edge-snap.png) |
+
 The first layout in the strip, with the accent frame, is the custom tiling layout from KDE's tiling editor (Meta+T).
+The images are mock-ups of the Breeze Dark desktop, drawn to match the script's real colours and sizes.
 
 ## Features
 
