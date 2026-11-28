@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "KWin/Script",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "flesheatingbug"
+            }
+        ],
+        "Category": "Window Management",
+        "Description": "Windows 11 style Snap Layouts and Snap Assist: drag a window to an edge or the top of the screen, pick a zone, then fill the remaining zones with your other windows.",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-snap",
+        "Id": "elevensnap",
+        "License": "GPL-3.0-or-later",
+        "Name": "Eleven Snap",
+        "Version": "1.1.1"
+    },
+    "X-Plasma-API": "declarativescript",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}
