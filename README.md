@@ -2,6 +2,14 @@
 
 Windows 11 style **Snap Layouts** and **Snap Assist** for KDE Plasma 6, built as a KWin script. Tested on CachyOS with Plasma 6 on Wayland.
 
+![Snap Layouts strip](docs/snap-layouts-closeup.png)
+
+| Snap Layouts: drag a window to the top | Snap Assist: fill the empty zones |
+|---|---|
+| ![Layout strip while dragging](docs/snap-layouts.png) | ![Snap Assist showing other windows](docs/snap-assist.png) |
+
+The first layout in the strip, with the accent frame, is the custom tiling layout from KDE's tiling editor (Meta+T).
+
 ## Features
 
 - **Edge snapping**: drag a window to the left or right edge to snap it to that half, or to a corner for a quarter. A preview shows where it will land.
