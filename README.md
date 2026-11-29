@@ -36,7 +36,34 @@ The installer enables the script and offers to turn off Plasma's built-in drag-t
 
 To update, run `git pull && ./install.sh`.
 
-To uninstall: `kpackagetool6 --type=KWin/Script --remove elevensnap`
+## Uninstall
+
+1. Unload the script and remove it:
+
+   ```bash
+   dbus-send --session --print-reply --dest=org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript string:elevensnap
+   kpackagetool6 --type=KWin/Script --remove elevensnap
+   kwriteconfig6 --file kwinrc --group Plugins --key elevensnapEnabled --delete
+   ```
+
+2. If you let the installer turn off Plasma's built-in edge tiling and maximize, turn them back on:
+
+   ```bash
+   kwriteconfig6 --file kwinrc --group Windows --key ElectricBorderMaximize true
+   kwriteconfig6 --file kwinrc --group Windows --key ElectricBorderTiling true
+   ```
+
+   You can also re-tick them under System Settings › Screen Edges.
+
+3. Reload KWin so the changes take effect:
+
+   ```bash
+   dbus-send --session --print-reply --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure
+   ```
+
+4. Optional: the Meta+Z shortcut may still be listed under System Settings › Shortcuts › KWin. Select "Eleven Snap: Show snap layouts for the active window" there and remove it, or log out and back in.
+
+Then you can delete the cloned `elevensnap` folder.
 
 ## Configuration
 
