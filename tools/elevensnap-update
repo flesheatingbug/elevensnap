@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Eleven Snap updater: installs the newest tagged release (vX.Y.Z) from GitHub.
+#   elevensnap-update          check now and report the result
+#   elevensnap-update --auto   used by the daily timer: respects the "AutoUpdate" setting,
+#                              stays quiet unless it actually installs something
+set -uo pipefail
+REPO="flesheatingbug/elevensnap"
+ID="elevensnap"
+AUTO=0; [[ "${1:-}" == "--auto" ]] && AUTO=1
+
+say() {
+    (( AUTO )) || echo "$1"
+    command -v notify-send >/dev/null 2>&1 && notify-send -a "Eleven Snap" -i elevensnap "Eleven Snap" "$1" || true
+}
+
+if (( AUTO )); then
+    enabled=$(kreadconfig6 --file kwinrc --group "Script-$ID" --key AutoUpdate --default true 2>/dev/null || echo true)
+    [[ "$enabled" == "true" ]] || exit 0
+fi
+
+meta="${XDG_DATA_HOME:-$HOME/.local/share}/kwin/scripts/$ID/metadata.json"
+installed=$(grep -oP '"Version":\s*"\K[^"]+' "$meta" 2>/dev/null || echo 0)
+
+if ! tags=$(curl -fsSL --max-time 20 "https://api.github.com/repos/$REPO/tags?per_page=100"); then
+    (( AUTO )) || say "Couldn't reach GitHub to check for updates."
+    exit 1
+fi
+latest=$(grep -oP '"name":\s*"v\K[0-9][0-9.]*' <<<"$tags" | sort -V | tail -1)
+if [[ -z "$latest" ]]; then
+    (( AUTO )) || say "No releases found on GitHub."
+    exit 0
+fi
+
+if [[ "$(printf '%s\n%s\n' "$installed" "$latest" | sort -V | tail -1)" == "$installed" ]]; then
+    (( AUTO )) || say "You're on the latest version (v$installed)."
+    exit 0
+fi
+
+tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
+if ! curl -fsSL --max-time 120 "https://github.com/$REPO/archive/refs/tags/v$latest.tar.gz" | tar xz -C "$tmp"; then
+    say "Couldn't download v$latest."
+    exit 1
+fi
+src=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)
+
+if (( AUTO )); then bash "$src/install.sh" --update >/dev/null 2>&1; else bash "$src/install.sh" --update; fi \
+    && say "Updated to v$latest (was v$installed)." \
+    || { say "Update to v$latest failed. Run elevensnap-update in a terminal for details."; exit 1; }

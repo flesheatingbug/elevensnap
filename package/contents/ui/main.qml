@@ -36,6 +36,88 @@ Item {
     // layouts shown in the strip: your KDE (Meta+T) layout + the ones in layouts.js
     property var layouts: Cfg.layouts
 
+    // ---------------------------------------------------------------- settings
+    // Defaults live in layouts.js; System Settings › Window Management › KWin Scripts
+    // › Eleven Snap (configure) overrides them via kwinrc [Script-elevensnap].
+    property var cfg: defaults()
+
+    function defaults() {
+        return {
+            layouts: Cfg.layouts, edges: Cfg.edges, gap: Cfg.gap,
+            edgeThreshold: Cfg.edgeThreshold, cornerSize: Cfg.cornerSize, topTrigger: Cfg.topTrigger,
+            edgeSnap: true, topStrip: true,
+            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize,
+            useKdeLayout: Cfg.useKdeLayout, kdeLayoutFirst: Cfg.kdeLayoutFirst, kdeTilesNative: Cfg.kdeTilesNative
+        };
+    }
+
+    function readCfg(key, def) {
+        try {
+            var v = KWin.readConfig(key, def);
+            return (v === undefined || v === null) ? def : v;
+        } catch (e) { return def; }
+    }
+    function cfgBool(key, def) { var v = readCfg(key, def); return v === true || v === "true" || v === 1; }
+    function cfgInt(key, def, lo, hi) {
+        var v = parseInt(readCfg(key, def), 10);
+        if (isNaN(v)) v = def;
+        return Math.max(lo, Math.min(hi, v));
+    }
+    // "2,1" -> [1, 0]  (settings count from 1, as shown in the strip)
+    function cfgEdge(key, def) {
+        var parts = String(readCfg(key, "")).split(/[\s,]+/).filter(function (x) { return x !== ""; }).map(Number);
+        if (parts.length === 2 && parts[0] >= 1 && parts[1] >= 1) return [parts[0] - 1, parts[1] - 1];
+        return def;
+    }
+    function validLayouts(arr) {
+        if (!Array.isArray(arr) || arr.length === 0) return false;
+        for (var i = 0; i < arr.length; i++) {
+            var z = arr[i] && arr[i].zones;
+            if (!Array.isArray(z) || z.length === 0) return false;
+            for (var j = 0; j < z.length; j++)
+                if (!Array.isArray(z[j]) || z[j].length !== 4 || z[j].some(function (n) { return typeof n !== "number"; })) return false;
+        }
+        return true;
+    }
+
+    function loadConfig() {
+        var d = defaults(), c = defaults();
+        c.edgeSnap = cfgBool("EdgeSnap", true);
+        c.topStrip = cfgBool("TopStrip", true);
+        c.gap = cfgInt("Gap", d.gap, 0, 64);
+        c.edgeThreshold = cfgInt("EdgeThreshold", d.edgeThreshold, 1, 40);
+        c.cornerSize = cfgInt("CornerSize", d.cornerSize, 0, 600);
+        c.assistEnabled = cfgBool("AssistEnabled", d.assistEnabled);
+        c.restoreSize = cfgBool("RestoreSize", d.restoreSize);
+        c.useKdeLayout = cfgBool("UseKdeLayout", d.useKdeLayout);
+        c.kdeLayoutFirst = cfgBool("KdeLayoutFirst", d.kdeLayoutFirst);
+        c.kdeTilesNative = cfgBool("KdeTilesNative", d.kdeTilesNative);
+
+        var json = String(readCfg("LayoutsJson", "")).trim();
+        if (json !== "") {
+            try {
+                var arr = JSON.parse(json);
+                if (validLayouts(arr)) c.layouts = arr;
+                else log("custom layouts ignored: expected [{\"zones\": [[x, y, w, h], ...]}, ...]");
+            } catch (e) { log("custom layouts ignored: " + e); }
+        }
+
+        var keys = { left: "EdgeLeft", right: "EdgeRight", topLeft: "EdgeTopLeft",
+                     topRight: "EdgeTopRight", bottomLeft: "EdgeBottomLeft", bottomRight: "EdgeBottomRight" };
+        c.edges = {};
+        for (var k in keys) c.edges[k] = cfgEdge(keys[k], d.edges[k]);
+
+        cfg = c;
+        layouts = c.layouts;
+        log("settings loaded (" + c.layouts.length + " layouts)");
+    }
+
+    Connections {
+        target: typeof Options !== "undefined" ? Options : null
+        ignoreUnknownSignals: true
+        function onConfigChanged() { root.loadConfig(); }
+    }
+
     function log(m) { console.warn("elevensnap: " + m); }
 
     // ---------------------------------------------------------------- helpers
@@ -89,13 +171,13 @@ Item {
 
     // L is a layout object ({ zones, kde?, tiles? })
     function zonePx(L, zi, out) {
-        if (L.kde && L.tiles && Cfg.kdeTilesNative) {
+        if (L.kde && L.tiles && cfg.kdeTilesNative) {
             try {
                 var a = L.tiles[zi].absoluteGeometry;
                 if (a && a.width > 0) return { x: a.x, y: a.y, width: a.width, height: a.height };
             } catch (e) {}
         }
-        return Cfg.zoneRect(workArea(out), L.zones[zi], Cfg.gap);
+        return Cfg.zoneRect(workArea(out), L.zones[zi], cfg.gap);
     }
 
     // ------------------------------------------------- KDE custom tiling
@@ -124,7 +206,7 @@ Item {
     }
 
     function kdeLayout(out) {
-        if (!Cfg.useKdeLayout || !out) return null;
+        if (!cfg.useKdeLayout || !out) return null;
         try {
             var rootTile = kdeRootTile(out);
             if (!rootTile) { log("no KDE root tile found for " + out.name); return null; }
@@ -158,9 +240,9 @@ Item {
     }
 
     function buildLayouts(out) {
-        var list = Cfg.layouts.slice();
+        var list = cfg.layouts.slice();
         var k = kdeLayout(out);
-        if (k) { if (Cfg.kdeLayoutFirst) list.unshift(k); else list.push(k); }
+        if (k) { if (cfg.kdeLayoutFirst) list.unshift(k); else list.push(k); }
         layouts = list;
     }
 
@@ -176,7 +258,7 @@ Item {
         var id = idOf(w);
 
         // KDE tile: hand the window to KWin's own tiling (it restores itself when dragged out)
-        if (L.kde && L.tiles && Cfg.kdeTilesNative) {
+        if (L.kde && L.tiles && cfg.kdeTilesNative) {
             try {
                 if (w.minimized) w.minimized = false;
                 w.setMaximize(false, false);
@@ -236,9 +318,9 @@ Item {
         if (t) {
             later(function () {
                 snap(w, t.L, t.zone, out);
-                if (Cfg.assistEnabled) openAssist(w, t.L, t.zone, out);
+                if (cfg.assistEnabled) openAssist(w, t.L, t.zone, out);
             });
-        } else if (Cfg.restoreSize && saved[idOf(w)]) {
+        } else if (cfg.restoreSize && saved[idOf(w)]) {
             later(function () { restore(w); });
         }
     }
@@ -263,7 +345,7 @@ Item {
         var t = null;
 
         // layout strip at the top
-        if (ly <= Cfg.topTrigger && realEdge(c, 0, -1, out)) {
+        if (cfg.topStrip && ly <= cfg.topTrigger && realEdge(c, 0, -1, out)) {
             stripShown = true;
         } else if (stripShown) {
             var m = 30;
@@ -275,15 +357,15 @@ Item {
         if (stripShown) {
             var hit = dragStrip.hitTest(lx, ly);
             if (hit) t = { L: layouts[hit.layout], zone: hit.zone, idx: hit.layout };
-        } else {
-            var atL = lx <= Cfg.edgeThreshold && realEdge(c, -1, 0, out);
-            var atR = lx >= g.width - 1 - Cfg.edgeThreshold && realEdge(c, 1, 0, out);
+        } else if (cfg.edgeSnap) {
+            var atL = lx <= cfg.edgeThreshold && realEdge(c, -1, 0, out);
+            var atR = lx >= g.width - 1 - cfg.edgeThreshold && realEdge(c, 1, 0, out);
             if (atL || atR) {
-                var top = ly < Cfg.cornerSize, bottom = ly > g.height - Cfg.cornerSize;
+                var top = ly < cfg.cornerSize, bottom = ly > g.height - cfg.cornerSize;
                 var key = atL ? (top ? "topLeft" : bottom ? "bottomLeft" : "left")
                               : (top ? "topRight" : bottom ? "bottomRight" : "right");
-                var e = Cfg.edges[key];
-                if (e && Cfg.layouts[e[0]]) t = { L: Cfg.layouts[e[0]], zone: e[1], idx: -1 };
+                var e = cfg.edges[key];
+                if (e && cfg.layouts[e[0]]) t = { L: cfg.layouts[e[0]], zone: e[1], idx: -1 };
             }
         }
 
@@ -357,7 +439,7 @@ Item {
         var w = pickerWindow, out = pickerOutput, L = layouts[li];
         closeAssist();
         snap(w, L, zi, out);
-        if (Cfg.assistEnabled) later(function () { openAssist(w, L, zi, out); }, 30);
+        if (cfg.assistEnabled) later(function () { openAssist(w, L, zi, out); }, 30);
     }
 
     // ------------------------------------------------------ overlay control
@@ -405,7 +487,8 @@ Item {
     }
 
     Component.onCompleted: {
-        log("loaded v1.1.1, screens: " + Workspace.screens.length);
+        loadConfig();
+        log("loaded v1.2.0, screens: " + Workspace.screens.length);
     }
 
     ShortcutHandler {

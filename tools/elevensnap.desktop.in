@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Eleven Snap
+GenericName=Snap Layouts Settings
+Comment=Windows 11 style Snap Layouts and Snap Assist for KDE Plasma
+Exec=systemsettings kcm_kwin_scripts
+Icon=elevensnap
+Categories=Settings;DesktopSettings;Qt;KDE;
+Keywords=snap;tile;tiling;layout;window;assist;
+Actions=update;
+
+[Desktop Action update]
+Name=Check for updates
+Exec=@BIN@/elevensnap-update

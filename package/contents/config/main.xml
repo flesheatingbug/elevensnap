@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="">
+    <entry name="EdgeSnap" type="Bool"><default>true</default></entry>
+    <entry name="TopStrip" type="Bool"><default>true</default></entry>
+    <entry name="Gap" type="Int"><default>6</default></entry>
+    <entry name="EdgeThreshold" type="Int"><default>3</default></entry>
+    <entry name="CornerSize" type="Int"><default>140</default></entry>
+
+    <entry name="AssistEnabled" type="Bool"><default>true</default></entry>
+    <entry name="RestoreSize" type="Bool"><default>true</default></entry>
+
+    <entry name="UseKdeLayout" type="Bool"><default>true</default></entry>
+    <entry name="KdeLayoutFirst" type="Bool"><default>true</default></entry>
+    <entry name="KdeTilesNative" type="Bool"><default>true</default></entry>
+
+    <entry name="EdgeLeft" type="String"><default>1,1</default></entry>
+    <entry name="EdgeRight" type="String"><default>1,2</default></entry>
+    <entry name="EdgeTopLeft" type="String"><default>5,1</default></entry>
+    <entry name="EdgeTopRight" type="String"><default>5,2</default></entry>
+    <entry name="EdgeBottomLeft" type="String"><default>5,3</default></entry>
+    <entry name="EdgeBottomRight" type="String"><default>5,4</default></entry>
+
+    <entry name="LayoutsJson" type="String"><default></default></entry>
+
+    <entry name="AutoUpdate" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>
