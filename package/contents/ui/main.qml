@@ -46,7 +46,7 @@ Item {
             layouts: Cfg.layouts, edges: Cfg.edges, gap: Cfg.gap,
             edgeThreshold: Cfg.edgeThreshold, cornerSize: Cfg.cornerSize, topTrigger: Cfg.topTrigger,
             edgeSnap: true, topStrip: true,
-            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 2,
+            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 2, stripSize: 1,
             useKdeLayout: Cfg.useKdeLayout, kdeLayoutFirst: Cfg.kdeLayoutFirst, kdeTilesNative: Cfg.kdeTilesNative
         };
     }
@@ -83,6 +83,7 @@ Item {
     // Pick the column count that gives the biggest cards that still fit the zone.
     // Card = thumbnail + caption, about 4:3. Falls back to scrolling if there are lots.
     readonly property var thumbMax: [260, 400, 560, 100000]
+    readonly property var stripTile: [[92, 58], [120, 76], [150, 94]][cfg.stripSize] || [120, 76]
     function fitGrid(n, W, H) {
         n = Math.max(1, n);
         var maxW = thumbMax[cfg.thumbSize] || 560, ratio = 0.75;
@@ -111,6 +112,7 @@ Item {
         c.assistEnabled = cfgBool("AssistEnabled", d.assistEnabled);
         c.restoreSize = cfgBool("RestoreSize", d.restoreSize);
         c.thumbSize = cfgInt("ThumbnailSize", d.thumbSize, 0, 3);
+        c.stripSize = cfgInt("StripSize", d.stripSize, 0, 2);
         c.useKdeLayout = cfgBool("UseKdeLayout", d.useKdeLayout);
         c.kdeLayoutFirst = cfgBool("KdeLayoutFirst", d.kdeLayoutFirst);
         c.kdeTilesNative = cfgBool("KdeTilesNative", d.kdeTilesNative);
@@ -510,7 +512,7 @@ Item {
 
     Component.onCompleted: {
         loadConfig();
-        log("loaded v1.3.1, screens: " + Workspace.screens.length);
+        log("loaded v1.3.2, screens: " + Workspace.screens.length);
     }
 
     ShortcutHandler {
@@ -566,6 +568,8 @@ Item {
             LayoutStrip {
                 id: dragStrip
                 layouts: root.layouts
+                tileW: root.stripTile[0]
+                tileH: root.stripTile[1]
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: root.stripShown ? 12 : -height - 20
                 opacity: root.stripShown ? 1 : 0
@@ -741,6 +745,8 @@ Item {
             LayoutStrip {
                 id: pickStrip
                 layouts: root.layouts
+                tileW: root.stripTile[0]
+                tileH: root.stripTile[1]
                 visible: root.mode === "picker"
                 interactive: true
                 anchors.horizontalCenter: parent.horizontalCenter

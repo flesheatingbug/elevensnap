@@ -10,6 +10,8 @@ Rectangle {
     property int hoverZone: -1
     property bool interactive: false
     property var layouts: Cfg.layouts
+    property int tileW: 120     // size of each mini layout (set from the settings)
+    property int tileH: 76
     signal picked(int layout, int zone)
 
     readonly property color hl: Kirigami.Theme.highlightColor
@@ -29,7 +31,7 @@ Rectangle {
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: 12
+        spacing: 14
 
         Repeater {
             id: layoutRep
@@ -38,8 +40,8 @@ Rectangle {
             delegate: Item {
                 id: tile
                 property int li: index
-                width: 92
-                height: 58
+                width: strip.tileW
+                height: strip.tileH
 
                 // accent frame marks your KDE (Meta+T) layout
                 Rectangle {
@@ -57,14 +59,14 @@ Rectangle {
                     delegate: Rectangle {
                         property int zi: index
                         readonly property bool hot: strip.hoverLayout === tile.li && strip.hoverZone === zi
-                        x: modelData[0] * tile.width + 2
-                        y: modelData[1] * tile.height + 2
-                        width: modelData[2] * tile.width - 4
-                        height: modelData[3] * tile.height - 4
+                        x: modelData[0] * tile.width + 2.5
+                        y: modelData[1] * tile.height + 2.5
+                        width: modelData[2] * tile.width - 5
+                        height: modelData[3] * tile.height - 5
                         radius: 4
-                        color: hot ? strip.hl : Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.14)
+                        color: hot ? strip.hl : Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.24)
                         border.width: 1
-                        border.color: hot ? strip.hl : Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.30)
+                        border.color: hot ? strip.hl : Qt.rgba(strip.fg.r, strip.fg.g, strip.fg.b, 0.50)
                         Behavior on color { ColorAnimation { duration: 90 } }
 
                         MouseArea {

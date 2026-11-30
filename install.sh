@@ -69,7 +69,8 @@ if [[ ! -f "$SRC/package/metadata.json" ]]; then
     tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
     tag=$(curl -fsSL "https://api.github.com/repos/$REPO/tags?per_page=100" \
           | grep -oP '"name":\s*"\Kv[0-9][0-9.]*' | sort -V | tail -1 || true)
-    url="https://github.com/$REPO/archive/refs/${tag:+tags/$tag}${tag:-heads/main}.tar.gz"
+    if [[ -n "$tag" ]]; then ref="tags/$tag"; else ref="heads/main"; fi
+    url="https://github.com/$REPO/archive/refs/$ref.tar.gz"
     echo "Downloading Eleven Snap ${tag:-(main)}..."
     curl -fsSL "$url" | tar xz -C "$tmp"
     exec bash "$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)/install.sh" "$@"
