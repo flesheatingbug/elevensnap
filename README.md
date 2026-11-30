@@ -4,6 +4,8 @@
 
 <h1 align="center">Eleven Snap</h1>
 
+<p align="center"><a href="https://flesheatingbug.github.io/elevensnap/"><b>🌐 Website</b></a></p>
+
 <p align="center">
   Windows 11 style Snap Layouts and Snap Assist for KDE Plasma 6 (CachyOS / Arch), written as a KWin script.
 </p>
