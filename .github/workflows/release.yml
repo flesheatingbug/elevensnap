@@ -1,0 +1,50 @@
+# Publishes a GitHub release (tag vX.Y.Z) whenever "Version" in package/metadata.json changes.
+# The installed updater (elevensnap-update) picks up new releases automatically.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: ["package/metadata.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version
+        id: v
+        run: echo "version=$(jq -r '.KPlugin.Version' package/metadata.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Check whether this version is already released
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "v${{ steps.v.outputs.version }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build elevensnap.tar.gz
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          mkdir -p dist/elevensnap
+          cp -r package tools install.sh README.md dist/elevensnap/
+          tar czf dist/elevensnap.tar.gz -C dist elevensnap
+
+      - name: Publish release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ steps.v.outputs.version }}" dist/elevensnap.tar.gz \
+            --title "Eleven Snap ${{ steps.v.outputs.version }}" \
+            --target "${{ github.sha }}" \
+            --generate-notes --latest

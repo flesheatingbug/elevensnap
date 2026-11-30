@@ -510,7 +510,7 @@ Item {
 
     Component.onCompleted: {
         loadConfig();
-        log("loaded v1.3.0, screens: " + Workspace.screens.length);
+        log("loaded v1.3.1, screens: " + Workspace.screens.length);
     }
 
     ShortcutHandler {

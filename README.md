@@ -1,19 +1,26 @@
-# Eleven Snap
+<p align="center">
+  <img src="docs/icon.png" width="112" alt="Eleven Snap icon">
+</p>
 
-Windows 11 style **Snap Layouts** and **Snap Assist** for KDE Plasma 6, built as a KWin script. Tested on CachyOS with Plasma 6 on Wayland.
+<h1 align="center">Eleven Snap</h1>
 
-![Eleven Snap demo: drag to the top, pick a zone, then pick a window for the other half](docs/demo.gif)
+<p align="center">
+  Windows 11 style Snap Layouts and Snap Assist for KDE Plasma 6 (CachyOS / Arch), written as a KWin script.
+</p>
 
-| Snap Layouts: drag a window to the top | Snap Assist: fill the empty zones |
-|---|---|
-| ![Layout strip while dragging](docs/snap-layouts.png) | ![Snap Assist showing other windows](docs/snap-assist.png) |
+<p align="center">
+  <a href="#install"><b>⬇ Install</b></a>
+  ·
+  <a href="https://github.com/flesheatingbug/elevensnap/releases">All releases</a>
+</p>
 
-| Edge snap: drag a window to the side |
-|---|
-| ![Edge snap preview](docs/edge-snap.png) |
+<p align="center">
+  <img src="docs/screenshot-layouts.png" alt="Dragging a window to the top shows the layout strip and a preview of the zone" width="900">
+</p>
 
-The first layout in the strip, with the accent frame, is the custom tiling layout from KDE's tiling editor (Meta+T).
-The images are mock-ups of the Breeze Dark desktop, drawn to match the script's real colours and sizes.
+<p align="center">
+  <img src="docs/screenshot-assist.png" alt="Snap Assist offering the other open windows for the empty zone" width="900">
+</p>
 
 ## Features
 
@@ -67,7 +74,7 @@ The Meta+Z shortcut can be changed under System Settings › Shortcuts › KWin.
 
 ## Updates
 
-New versions are published as tags (`v1.2.0`, `v1.3.0`, ...). With automatic updates on, the daily timer installs a newer tag and shows a notification when it does. To check now:
+New versions are published as GitHub releases automatically: when `Version` in `package/metadata.json` changes on `main`, a GitHub Action tags it (`v1.3.1`, `v1.4.0`, ...) and publishes a release. With automatic updates on, the daily timer installs any newer release and shows a notification when it does. To check now:
 
 ```bash
 elevensnap-update
@@ -97,6 +104,7 @@ This removes the script, the app menu entry, the updater and its timer. It also 
 |---|---|
 | `package/` | The KWin script itself (`metadata.json`, QML, settings dialog) |
 | `tools/` | Updater, systemd timer, app menu entry, icon |
+| `.github/workflows/release.yml` | Publishes a release whenever the version in `package/metadata.json` changes |
 | `install.sh` | Installer, updater backend and uninstaller |
 
 ## Notes
