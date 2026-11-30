@@ -46,7 +46,7 @@ Item {
             layouts: Cfg.layouts, edges: Cfg.edges, gap: Cfg.gap,
             edgeThreshold: Cfg.edgeThreshold, cornerSize: Cfg.cornerSize, topTrigger: Cfg.topTrigger,
             edgeSnap: true, topStrip: true,
-            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 2, stripSize: 1,
+            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 3, stripSize: 1,
             useKdeLayout: Cfg.useKdeLayout, kdeLayoutFirst: Cfg.kdeLayoutFirst, kdeTilesNative: Cfg.kdeTilesNative
         };
     }
@@ -82,23 +82,27 @@ Item {
 
     // Pick the column count that gives the biggest cards that still fit the zone.
     // Card = thumbnail + caption, about 4:3. Falls back to scrolling if there are lots.
-    readonly property var thumbMax: [260, 400, 560, 100000]
+    readonly property var thumbMax: [300, 480, 720, 100000]
+    property real assistAspect: 16 / 9   // shape of the screen, so previews fill their cards
     readonly property var stripTile: [[92, 58], [120, 76], [150, 94]][cfg.stripSize] || [120, 76]
+    // Card = preview (same shape as the screen) + caption row. Pick the column count
+    // that gives the biggest cards that still fit the zone; scroll if there are lots.
+    readonly property int cardChrome: 56     // margins + padding + caption, in px
     function fitGrid(n, W, H) {
         n = Math.max(1, n);
-        var maxW = thumbMax[cfg.thumbSize] || 560, ratio = 0.75;
+        var maxW = thumbMax[cfg.thumbSize] || 720, a = Math.max(0.5, assistAspect);
         var best = { cols: 1, w: 0, h: 0 };
         for (var c = 1; c <= n; c++) {
             var r = Math.ceil(n / c);
-            var w = Math.min(W / c, maxW, (H / r) / ratio);
+            var w = Math.min(W / c, maxW, (H / r - cardChrome) * a + 28);
             if (w > best.w + 0.5) best = { cols: c, w: w, h: 0 };
         }
-        if (best.w < 180) {   // too many windows to fit: keep cards readable and scroll
-            best.cols = Math.max(1, Math.floor(W / 200));
+        if (best.w < 200) {
+            best.cols = Math.max(1, Math.floor(W / 220));
             best.w = Math.min(W / best.cols, maxW);
         }
         best.w = Math.floor(best.w);
-        best.h = Math.floor(best.w * ratio);
+        best.h = Math.floor((best.w - 28) / a + cardChrome);
         return best;
     }
 
@@ -433,7 +437,11 @@ Item {
         for (var i = 1; i < assist.remaining.length; i++)
             others.push(local(zonePx(assist.layout, assist.remaining[i], assist.output)));
         assistOthers = others;
+        assistAspect = og.width / Math.max(1, og.height);
         assistModel = c;
+        var f = fitGrid(c.length, assistZone.width - 28, assistZone.height - 28);
+        log("assist: " + c.length + " windows, zone " + Math.round(assistZone.width) + "x" + Math.round(assistZone.height)
+            + ", " + f.cols + " columns of " + f.w + "x" + f.h + " (size setting " + cfg.thumbSize + ")");
         return true;
     }
 
@@ -512,7 +520,7 @@ Item {
 
     Component.onCompleted: {
         loadConfig();
-        log("loaded v1.3.2, screens: " + Workspace.screens.length);
+        log("loaded v1.3.3, screens: " + Workspace.screens.length);
     }
 
     ShortcutHandler {
@@ -667,8 +675,8 @@ Item {
 
                         Rectangle {
                             anchors.fill: parent
-                            anchors.margins: 6
-                            radius: 8
+                            anchors.margins: 5
+                            radius: 10
                             color: cardMouse.containsMouse
                                    ? Qt.rgba(root.hl.r, root.hl.g, root.hl.b, 0.25)
                                    : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.06)
@@ -677,7 +685,7 @@ Item {
 
                             Item {
                                 id: thumbArea
-                                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: label.top; margins: 8 }
+                                anchors { left: parent.left; right: parent.right; top: parent.top; bottom: label.top; margins: 8; bottomMargin: 4 }
 
                                 // fallback if thumbnails aren't available
                                 Kirigami.Icon {
