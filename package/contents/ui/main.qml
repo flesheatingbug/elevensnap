@@ -46,7 +46,7 @@ Item {
             layouts: Cfg.layouts, edges: Cfg.edges, gap: Cfg.gap,
             edgeThreshold: Cfg.edgeThreshold, cornerSize: Cfg.cornerSize, topTrigger: Cfg.topTrigger,
             edgeSnap: true, topStrip: true,
-            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize,
+            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 2,
             useKdeLayout: Cfg.useKdeLayout, kdeLayoutFirst: Cfg.kdeLayoutFirst, kdeTilesNative: Cfg.kdeTilesNative
         };
     }
@@ -80,6 +80,27 @@ Item {
         return true;
     }
 
+    // Pick the column count that gives the biggest cards that still fit the zone.
+    // Card = thumbnail + caption, about 4:3. Falls back to scrolling if there are lots.
+    readonly property var thumbMax: [260, 400, 560, 100000]
+    function fitGrid(n, W, H) {
+        n = Math.max(1, n);
+        var maxW = thumbMax[cfg.thumbSize] || 560, ratio = 0.75;
+        var best = { cols: 1, w: 0, h: 0 };
+        for (var c = 1; c <= n; c++) {
+            var r = Math.ceil(n / c);
+            var w = Math.min(W / c, maxW, (H / r) / ratio);
+            if (w > best.w + 0.5) best = { cols: c, w: w, h: 0 };
+        }
+        if (best.w < 180) {   // too many windows to fit: keep cards readable and scroll
+            best.cols = Math.max(1, Math.floor(W / 200));
+            best.w = Math.min(W / best.cols, maxW);
+        }
+        best.w = Math.floor(best.w);
+        best.h = Math.floor(best.w * ratio);
+        return best;
+    }
+
     function loadConfig() {
         var d = defaults(), c = defaults();
         c.edgeSnap = cfgBool("EdgeSnap", true);
@@ -89,6 +110,7 @@ Item {
         c.cornerSize = cfgInt("CornerSize", d.cornerSize, 0, 600);
         c.assistEnabled = cfgBool("AssistEnabled", d.assistEnabled);
         c.restoreSize = cfgBool("RestoreSize", d.restoreSize);
+        c.thumbSize = cfgInt("ThumbnailSize", d.thumbSize, 0, 3);
         c.useKdeLayout = cfgBool("UseKdeLayout", d.useKdeLayout);
         c.kdeLayoutFirst = cfgBool("KdeLayoutFirst", d.kdeLayoutFirst);
         c.kdeTilesNative = cfgBool("KdeTilesNative", d.kdeTilesNative);
@@ -488,7 +510,7 @@ Item {
 
     Component.onCompleted: {
         loadConfig();
-        log("loaded v1.2.0, screens: " + Workspace.screens.length);
+        log("loaded v1.3.0, screens: " + Workspace.screens.length);
     }
 
     ShortcutHandler {
@@ -623,8 +645,8 @@ Item {
                     // sized to its content and centred in the zone
                     readonly property real availW: panel.width - 28
                     readonly property real availH: panel.height - 28
-                    readonly property int maxCols: Math.max(1, Math.floor(availW / 220))
-                    readonly property int cols: Math.max(1, Math.min(maxCols, root.assistModel.length))
+                    readonly property var fit: root.fitGrid(root.assistModel.length, availW, availH)
+                    readonly property int cols: fit.cols
                     readonly property int rows: Math.ceil(root.assistModel.length / cols)
                     anchors.centerIn: parent
                     width: cols * cellWidth
@@ -632,8 +654,8 @@ Item {
                     interactive: rows * cellHeight > availH
                     clip: true
                     model: root.assistModel
-                    cellWidth: Math.floor(Math.min(260, availW / cols))
-                    cellHeight: Math.round(cellWidth * 0.72)
+                    cellWidth: fit.w
+                    cellHeight: fit.h
 
                     delegate: Item {
                         width: grid.cellWidth
@@ -671,17 +693,18 @@ Item {
                             Row {
                                 id: label
                                 anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8 }
-                                height: 22
+                                height: 26
                                 spacing: 6
                                 Kirigami.Icon {
-                                    width: 18; height: 18
+                                    width: 22; height: 22
                                     anchors.verticalCenter: parent.verticalCenter
                                     source: modelData.icon
                                 }
                                 Text {
-                                    width: parent.width - 24
+                                    width: parent.width - 28
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: modelData.caption
+                                    font.weight: Font.DemiBold
                                     color: root.fg
                                     elide: Text.ElideRight
                                     font.pointSize: Kirigami.Theme.defaultFont.pointSize

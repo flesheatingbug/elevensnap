@@ -12,6 +12,7 @@
 
     <entry name="AssistEnabled" type="Bool"><default>true</default></entry>
     <entry name="RestoreSize" type="Bool"><default>true</default></entry>
+    <entry name="ThumbnailSize" type="Int"><default>2</default></entry>
 
     <entry name="UseKdeLayout" type="Bool"><default>true</default></entry>
     <entry name="KdeLayoutFirst" type="Bool"><default>true</default></entry>

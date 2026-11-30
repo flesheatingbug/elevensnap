@@ -57,7 +57,7 @@ Open **Eleven Snap** from the app menu, or go to System Settings › Window Mana
 | Section | What you can change |
 |---|---|
 | Snapping | Turn edge/corner snapping and the top layout strip on or off; gap around windows; how close to the edge counts; corner size |
-| Snap Assist | Turn Snap Assist on or off; restore old size when a window is dragged out |
+| Snap Assist | Turn Snap Assist on or off; thumbnail size (Small, Medium, Large, Fill the zone); restore old size when a window is dragged out |
 | KDE tiling layout | Show your Meta+T layout in the strip, show it first, snap into real KDE tiles |
 | Edge and corner targets | Which `layout,zone` each edge and corner snaps to, counting from 1 in the strip |
 | Custom layouts | Replace the built-in layouts with your own JSON, e.g. `[{"name": "Halves", "zones": [[0,0,0.5,1],[0.5,0,0.5,1]]}]` |
