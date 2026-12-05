@@ -13,7 +13,7 @@
         "Id": "elevensnap",
         "License": "GPL-3.0-or-later",
         "Name": "Eleven Snap",
-        "Version": "1.4.0",
+        "Version": "1.4.1",
         "Website": "https://github.com/flesheatingbug/elevensnap"
     },
     "X-Plasma-API": "declarativescript",

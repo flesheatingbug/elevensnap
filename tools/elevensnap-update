@@ -44,5 +44,5 @@ fi
 src=$(find "$tmp" -mindepth 1 -maxdepth 1 -type d | head -1)
 
 if (( AUTO )); then bash "$src/install.sh" --update >/dev/null 2>&1; else bash "$src/install.sh" --update; fi \
-    && say "Updated to v$latest (was v$installed)." \
+    && say "Updated to v$latest (was v$installed). Log out and back in to finish: KWin keeps running the old version until then." \
     || { say "Update to v$latest failed. Run elevensnap-update in a terminal for details."; exit 1; }

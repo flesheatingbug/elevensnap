@@ -78,7 +78,9 @@ fi
 
 # ---------------------------------------------------------------- install
 cd "$SRC"
+was_installed=0
 if kpackagetool6 --type=KWin/Script --show "$ID" >/dev/null 2>&1; then
+    was_installed=1
     kpackagetool6 --type=KWin/Script --upgrade package >/dev/null
 else
     kpackagetool6 --type=KWin/Script --install package >/dev/null
@@ -104,6 +106,9 @@ fi
 reload_kwin
 ver=$(grep -oP '"Version":\s*"\K[^"]+' package/metadata.json)
 echo "Eleven Snap v$ver installed."
+if [[ "$was_installed" == 1 ]]; then
+    echo "If you're updating: log out and back in to finish. KWin keeps running the old version until then."
+fi
 if [[ "$MODE" == install ]]; then
     echo "Settings: open \"Eleven Snap\" from your app menu (KWin Scripts › Eleven Snap › configure)."
     echo "Updates:  checked daily (turn off in settings), or run: elevensnap-update"

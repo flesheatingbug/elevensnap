@@ -84,6 +84,8 @@ elevensnap-update
 
 Or right-click **Eleven Snap** in the app menu and choose **Check for updates**.
 
+After an update, **log out and back in**. KWin keeps the old version of a script loaded in memory until it restarts, so new features only appear after your next login.
+
 ## Uninstall
 
 From a clone:
