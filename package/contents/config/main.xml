@@ -6,6 +6,7 @@
   <group name="">
     <entry name="EdgeSnap" type="Bool"><default>true</default></entry>
     <entry name="TopStrip" type="Bool"><default>true</default></entry>
+    <entry name="TopMaximize" type="Bool"><default>true</default></entry>
     <entry name="StripSize" type="Int"><default>1</default></entry>
     <entry name="Gap" type="Int"><default>6</default></entry>
     <entry name="EdgeThreshold" type="Int"><default>3</default></entry>
@@ -13,6 +14,7 @@
 
     <entry name="AssistEnabled" type="Bool"><default>true</default></entry>
     <entry name="RestoreSize" type="Bool"><default>true</default></entry>
+    <entry name="CloseFromAssist" type="Bool"><default>true</default></entry>
     <entry name="ThumbnailSize" type="Int"><default>3</default></entry>
 
     <entry name="UseKdeLayout" type="Bool"><default>true</default></entry>

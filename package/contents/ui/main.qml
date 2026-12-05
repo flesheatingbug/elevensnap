@@ -46,7 +46,7 @@ Item {
             layouts: Cfg.layouts, edges: Cfg.edges, gap: Cfg.gap,
             edgeThreshold: Cfg.edgeThreshold, cornerSize: Cfg.cornerSize, topTrigger: Cfg.topTrigger,
             edgeSnap: true, topStrip: true,
-            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 3, stripSize: 1,
+            assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 3, topMaximize: true, closeFromAssist: true, stripSize: 1,
             useKdeLayout: Cfg.useKdeLayout, kdeLayoutFirst: Cfg.kdeLayoutFirst, kdeTilesNative: Cfg.kdeTilesNative
         };
     }
@@ -115,6 +115,8 @@ Item {
         c.cornerSize = cfgInt("CornerSize", d.cornerSize, 0, 600);
         c.assistEnabled = cfgBool("AssistEnabled", d.assistEnabled);
         c.restoreSize = cfgBool("RestoreSize", d.restoreSize);
+        c.topMaximize = cfgBool("TopMaximize", d.topMaximize);
+        c.closeFromAssist = cfgBool("CloseFromAssist", d.closeFromAssist);
         c.thumbSize = cfgInt("ThumbnailSize", d.thumbSize, 0, 3);
         c.stripSize = cfgInt("StripSize", d.stripSize, 0, 2);
         c.useKdeLayout = cfgBool("UseKdeLayout", d.useKdeLayout);
@@ -343,7 +345,12 @@ Item {
         stripShown = false;
         dragOverlay.visible = false;
 
-        if (t) {
+        if (t && t.max) {
+            later(function () {
+                try { if (w.tile) w.tile = null; } catch (e) {}
+                w.setMaximize(true, true);
+            });
+        } else if (t) {
             later(function () {
                 snap(w, t.L, t.zone, out);
                 if (cfg.assistEnabled) openAssist(w, t.L, t.zone, out);
@@ -384,7 +391,14 @@ Item {
 
         if (stripShown) {
             var hit = dragStrip.hitTest(lx, ly);
-            if (hit) t = { L: layouts[hit.layout], zone: hit.zone, idx: hit.layout };
+            if (hit) {
+                t = { L: layouts[hit.layout], zone: hit.zone, idx: hit.layout };
+            } else if (cfg.topMaximize) {
+                // at the top but not on a layout: maximize (unless over the strip's own background)
+                var inStrip = lx >= dragStrip.x && lx <= dragStrip.x + dragStrip.width
+                           && ly >= 12 && ly <= 12 + dragStrip.height;
+                if (!inStrip) t = { max: true };
+            }
         } else if (cfg.edgeSnap) {
             var atL = lx <= cfg.edgeThreshold && realEdge(c, -1, 0, out);
             var atR = lx >= g.width - 1 - cfg.edgeThreshold && realEdge(c, 1, 0, out);
@@ -398,9 +412,15 @@ Item {
         }
 
         target = t;
-        dragStrip.hoverLayout = (t && stripShown) ? t.idx : -1;
-        dragStrip.hoverZone = (t && stripShown) ? t.zone : -1;
-        preview = t ? zonePx(t.L, t.zone, out) : null;
+        var onStrip = t && stripShown && !t.max;
+        dragStrip.hoverLayout = onStrip ? t.idx : -1;
+        dragStrip.hoverZone = onStrip ? t.zone : -1;
+        if (t && t.max) {
+            var a = workArea(out);
+            preview = { x: a.x, y: a.y, width: a.width, height: a.height };
+        } else {
+            preview = t ? zonePx(t.L, t.zone, out) : null;
+        }
     }
 
     // --------------------------------------------------------- snap assist
@@ -443,6 +463,15 @@ Item {
         log("assist: " + c.length + " windows, zone " + Math.round(assistZone.width) + "x" + Math.round(assistZone.height)
             + ", " + f.cols + " columns of " + f.w + "x" + f.h + " (size setting " + cfg.thumbSize + ")");
         return true;
+    }
+
+    // Close a window from its Snap Assist preview. If it's still open shortly after
+    // (e.g. it asks "save changes?"), get out of the way and bring it to the front.
+    function assistClose(w) {
+        if (!w || !cfg.closeFromAssist) return;
+        closeCheck.win = w;
+        w.closeWindow();
+        closeCheck.restart();
     }
 
     function assistPick(w) {
@@ -512,7 +541,10 @@ Item {
             delete root.saved[id];
             if (root.assist) {
                 var i = root.assistModel.indexOf(w);
-                if (i !== -1 && !root.refreshAssist()) root.closeAssist();
+                if (i !== -1) {
+                    root.assist.used.push(w);   // may still be in the stacking order while closing
+                    if (!root.refreshAssist()) root.closeAssist();
+                }
             }
         }
         function onCurrentDesktopChanged() { if (root.mode !== "") root.closeAssist(); }
@@ -520,7 +552,7 @@ Item {
 
     Component.onCompleted: {
         loadConfig();
-        log("loaded v1.3.3, screens: " + Workspace.screens.length);
+        log("loaded v1.4.0, screens: " + Workspace.screens.length);
     }
 
     ShortcutHandler {
@@ -530,6 +562,18 @@ Item {
         onActivated: root.openPicker()
     }
 
+    Timer {
+        id: closeCheck
+        property var win: null
+        interval: 700
+        onTriggered: {
+            var w = win; win = null;
+            if (w && root.mode === "assist" && root.assistModel.indexOf(w) !== -1) {
+                root.closeAssist();
+                Workspace.activeWindow = w;
+            }
+        }
+    }
     Timer { id: dragTimer; interval: 16; repeat: true; onTriggered: root.updateDrag() }
     Timer {
         id: laterTimer
@@ -727,8 +771,37 @@ Item {
                                 id: cardMouse
                                 anchors.fill: parent
                                 hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.assistPick(modelData)
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.MiddleButton) root.assistClose(modelData);
+                                    else root.assistPick(modelData);
+                                }
+                            }
+
+                            // close button, shown while hovering the card
+                            Rectangle {
+                                id: closeBtn
+                                visible: root.cfg.closeFromAssist && (cardMouse.containsMouse || closeMouse.containsMouse)
+                                anchors { top: parent.top; right: parent.right; margins: 10 }
+                                width: 30; height: 30; radius: 15
+                                color: closeMouse.containsMouse ? "#da4453" : Qt.rgba(root.bg.r, root.bg.g, root.bg.b, 0.9)
+                                border.width: 1
+                                border.color: closeMouse.containsMouse ? "#da4453" : Qt.rgba(root.fg.r, root.fg.g, root.fg.b, 0.3)
+                                Kirigami.Icon {
+                                    anchors.centerIn: parent
+                                    width: 16; height: 16
+                                    source: "window-close-symbolic"
+                                    color: "white"
+                                    isMask: true
+                                }
+                                MouseArea {
+                                    id: closeMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.assistClose(modelData)
+                                }
                             }
                         }
                     }
