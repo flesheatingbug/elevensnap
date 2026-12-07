@@ -28,6 +28,7 @@
 
 - **Edge snapping**: drag a window to the left or right edge to snap it to that half, or to a corner for a quarter. A preview shows where it will land.
 - **Snap Layouts strip**: drag a window to the top edge and a strip of layouts slides down. Release over any zone to snap the window there, or anywhere else along the top to maximize it.
+- **Shake to minimize**: grab a window by its title bar and shake it quickly to minimize every other window on the desktop, like Aero Shake on Windows. Shake it again to bring them all back.
 - **Snap Assist**: after a snap, the empty zones fill one at a time with live thumbnails of your other windows, centred in the zone. Click one to place it, or close a window you don't need with the × on its preview (or a middle-click). Press Esc or click empty space to skip.
 - **Your KDE layout**: the custom tiling layout you draw in KDE's tiling editor (Meta+T) shows first in the strip, with an accent frame. Windows dropped into it become real KDE tiles, so neighbouring tiles resize together.
 - **Meta+Z**: opens the layouts for the active window without dragging. You can rebind it under System Settings › Shortcuts › KWin.
@@ -66,6 +67,7 @@ Open **Eleven Snap** from the app menu, or go to System Settings › Window Mana
 | Section | What you can change |
 |---|---|
 | Snapping | Turn edge/corner snapping and the top layout strip on or off; maximize when dropped at the top; layout strip size (Small, Medium, Large); gap around windows; how close to the edge counts; corner size |
+| Shake to minimize | Turn shake-to-minimize on or off; sensitivity (Low, Medium, High) |
 | Snap Assist | Turn Snap Assist on or off; close windows from their previews (× / middle-click); preview size (Small, Medium, Large, Fill the zone — the default); restore old size when a window is dragged out |
 | KDE tiling layout | Show your Meta+T layout in the strip, show it first, snap into real KDE tiles |
 | Edge and corner targets | Which `layout,zone` each edge and corner snaps to, counting from 1 in the strip |

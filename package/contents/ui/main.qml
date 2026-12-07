@@ -47,6 +47,7 @@ Item {
             edgeThreshold: Cfg.edgeThreshold, cornerSize: Cfg.cornerSize, topTrigger: Cfg.topTrigger,
             edgeSnap: true, topStrip: true,
             assistEnabled: Cfg.assistEnabled, restoreSize: Cfg.restoreSize, thumbSize: 3, topMaximize: true, closeFromAssist: true, stripSize: 1,
+            shakeMinimize: true, shakeSensitivity: 1,
             useKdeLayout: Cfg.useKdeLayout, kdeLayoutFirst: Cfg.kdeLayoutFirst, kdeTilesNative: Cfg.kdeTilesNative
         };
     }
@@ -119,6 +120,8 @@ Item {
         c.closeFromAssist = cfgBool("CloseFromAssist", d.closeFromAssist);
         c.thumbSize = cfgInt("ThumbnailSize", d.thumbSize, 0, 3);
         c.stripSize = cfgInt("StripSize", d.stripSize, 0, 2);
+        c.shakeMinimize = cfgBool("ShakeMinimize", d.shakeMinimize);
+        c.shakeSensitivity = cfgInt("ShakeSensitivity", d.shakeSensitivity, 0, 2);
         c.useKdeLayout = cfgBool("UseKdeLayout", d.useKdeLayout);
         c.kdeLayoutFirst = cfgBool("KdeLayoutFirst", d.kdeLayoutFirst);
         c.kdeTilesNative = cfgBool("KdeTilesNative", d.kdeTilesNative);
@@ -332,6 +335,7 @@ Item {
         target = null;
         preview = null;
         stripShown = false;
+        shake = null;
         dragTimer.start();
     }
 
@@ -367,6 +371,7 @@ Item {
         if (!w.move) return;
 
         var c = Workspace.cursorPos;
+        if (cfg.shakeMinimize) shakeStep(w, c);
         var out = outputAt(c);
         if (out !== dragOutput) {
             dragOutput = out;
@@ -421,6 +426,74 @@ Item {
         } else {
             preview = t ? zonePx(t.L, t.zone, out) : null;
         }
+    }
+
+    // ------------------------------------------------- shake to minimize
+    // Like Aero Shake: grab a window by its title bar and wiggle it quickly
+    // to minimize every other window; wiggle it again to bring them back.
+    property var shake: null          // per-drag tracking state
+    property var shakeHidden: []      // windows the last shake minimized
+    property var shakeOwner: null     // the window that was shaken
+    // [distance each swing must cover in px, swings needed, within ms] for Low / Medium / High
+    readonly property var shakeTuning: [[70, 5, 900], [45, 4, 800], [28, 3, 700]]
+
+    function shakeAxis(s, axis, v, now, dist) {
+        var dir = s["dir" + axis], ext = s["ext" + axis], d = v - ext;
+        if (dir === 0) {
+            if (Math.abs(d) >= dist) { s["dir" + axis] = d > 0 ? 1 : -1; s["ext" + axis] = v; }
+        } else if ((d > 0 ? 1 : d < 0 ? -1 : 0) === dir) {
+            s["ext" + axis] = v;                       // still swinging the same way
+        } else if (Math.abs(d) >= dist) {              // turned back far enough: one swing
+            s.turns.push(now);
+            s["dir" + axis] = -dir;
+            s["ext" + axis] = v;
+        }
+    }
+
+    function shakeStep(w, c) {
+        var now = Date.now();
+        var t = shakeTuning[cfg.shakeSensitivity] || shakeTuning[1];
+        var s = shake;
+        if (!s) {
+            shake = { dirX: 0, dirY: 0, extX: c.x, extY: c.y, turns: [], fired: false };
+            return;
+        }
+        if (s.fired) return;                          // once per drag
+        shakeAxis(s, "X", c.x, now, t[0]);
+        shakeAxis(s, "Y", c.y, now, t[0]);
+        while (s.turns.length && now - s.turns[0] > t[2]) s.turns.shift();
+        if (s.turns.length >= t[1]) {
+            s.fired = true;
+            shakeToggle(w);
+        }
+    }
+
+    function shakeToggle(w) {
+        var alive = shakeHidden.filter(function (x) {
+            return allWindows().indexOf(x) !== -1 && x.minimized;
+        });
+        if (shakeOwner === w && alive.length) {
+            for (var i = alive.length - 1; i >= 0; i--) alive[i].minimized = false;
+            shakeHidden = [];
+            shakeOwner = null;
+            Workspace.activeWindow = w;
+            log("shake: restored " + alive.length + " windows");
+            return;
+        }
+        var hidden = [];
+        var all = allWindows();
+        for (var j = 0; j < all.length; j++) {
+            var o = all[j];
+            if (o === w || !o.normalWindow || o.minimized || !o.minimizable || o.skipTaskbar) continue;
+            if (!onCurrentDesktop(o) || !onCurrentActivity(o)) continue;
+            if (w.transient && w.transientFor === o) continue;   // keep a dialog's parent
+            o.minimized = true;
+            hidden.push(o);
+        }
+        shakeHidden = hidden;
+        shakeOwner = w;
+        Workspace.activeWindow = w;
+        log("shake: minimized " + hidden.length + " windows");
     }
 
     // --------------------------------------------------------- snap assist
@@ -539,6 +612,7 @@ Item {
         function onWindowRemoved(w) {
             var id = root.idOf(w);
             delete root.saved[id];
+            if (w === root.shakeOwner) { root.shakeOwner = null; root.shakeHidden = []; }
             if (root.assist) {
                 var i = root.assistModel.indexOf(w);
                 if (i !== -1) {
@@ -552,7 +626,7 @@ Item {
 
     Component.onCompleted: {
         loadConfig();
-        log("loaded v1.4.1, screens: " + Workspace.screens.length);
+        log("loaded v1.5.0, screens: " + Workspace.screens.length);
     }
 
     ShortcutHandler {
